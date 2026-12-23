@@ -1,0 +1,188 @@
+/* layout: full-screen gate. top chips, centred figure and name, link cards, player bottom right */
+/* ========== 1. CSS: พื้นฐานและเลย์เอาต์ ========== */
+:root{color-scheme:dark;--bg:#04070b;--glow:#14222e;--ice:#e8f4ff;--mist:#8fa3b5;--line:#ffffff24;--glass:#0b1119b8;--live:#4ade80;--f:"Chakra Petch",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse 60% 75% at 50% 40%,var(--glow),var(--bg) 100%);color:var(--ice);font-family:var(--f);overflow-x:hidden}
+#bg,.shade{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#bg{object-fit:cover}
+.shade{background:linear-gradient(#04070b55,#04070b22 35%,#04070bcc 75%,#04070bee)}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:20px;padding:20px 16px 180px}
+header{width:min(1200px,100%);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);border-radius:99px;padding:7px 16px;background:var(--glass);font-size:11px;font-weight:700;letter-spacing:.18em}
+button,input{font:inherit;color:inherit}
+button,.card{cursor:pointer}
+:focus-visible{outline:2px solid var(--ice);outline-offset:3px}
+#logo{flex:1;width:min(720px,100%);min-height:320px;position:relative;display:grid;place-items:center}
+#logo canvas{position:absolute;inset:0;width:100%;height:100%}
+#logo img{width:min(320px,70%)}
+.sub{display:flex;align-items:center;gap:18px;font-size:13px;letter-spacing:.4em;color:var(--ice)}
+.sub::before,.sub::after{content:"";width:60px;height:1px;background:var(--line)}
+nav{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;width:min(980px,100%)}
+.card{flex:1 1 190px;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;text-align:left;text-decoration:none;color:inherit;background:var(--glass);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(10px);transition:transform .2s,border-color .2s}
+.card:hover{transform:translateY(-4px);border-color:#bfe3ff99}
+.card b{display:block;letter-spacing:.1em}
+.card small{font-size:10px;letter-spacing:.2em;color:var(--mist)}
+.card i{font-style:normal;border:1px solid var(--line);border-radius:50%;width:30px;height:30px;display:grid;place-items:center;flex:none}
+.card.main{flex-basis:280px;padding-block:20px;font-size:17px}
+#player{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(310px,calc(100% - 24px));background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:12px;backdrop-filter:blur(12px);z-index:2;display:grid;gap:8px}
+.row{display:flex;align-items:center;gap:10px}
+#play{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:#ffffff14;flex:none}
+#track{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+#state{font-size:10px;color:var(--live)}
+input[type=range]{width:100%;accent-color:var(--ice)}
+.pick{font-size:11px;border:1px solid var(--line);border-radius:8px;padding:5px 8px;cursor:pointer;text-align:center;flex:1}
+.pick:focus-within{outline:2px solid var(--ice)}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+dialog{background:#0b1119;color:var(--ice);border:1px solid var(--line);border-radius:18px;width:min(380px,calc(100% - 32px));padding:24px}
+dialog::backdrop{background:#000b}
+li{padding:6px 0;border-bottom:1px solid var(--line)}
+#toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:3}
+@media (max-width:600px){main{padding-bottom:190px}.card{flex-basis:100%}}
+
+/* ========== 2. CSS: แอนิเมชันและเอฟเฟกต์กด ========== */
+/* polish */
+.chip,.card,#player,dialog{box-shadow:inset 0 1px 0 #ffffff1f,0 14px 40px #0007;backdrop-filter:blur(18px) saturate(140%)}
+.card{position:relative;overflow:hidden;transition:transform .45s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s;animation:rise .7s cubic-bezier(.2,.8,.2,1) backwards}
+.card:nth-child(2){animation-delay:.08s}.card:nth-child(3){animation-delay:.16s}.card:nth-child(4){animation-delay:.24s}
+.card::before{content:"";position:absolute;inset:0;background:radial-gradient(180px circle at var(--mx,50%) var(--my,50%),#cfe9ff2e,transparent 70%);opacity:0;transition:opacity .3s}
+.card:hover::before,.card:focus-visible::before{opacity:1}
+.card:hover{transform:translateY(-6px);box-shadow:inset 0 1px 0 #ffffff33,0 20px 44px #0009,0 0 24px #9fd4ff33}
+.card i{transition:transform .35s,background .3s,color .3s}
+.card:hover i{background:var(--ice);color:#07101a;transform:scale(1.12)}
+.card:active,button:active,.pick:active{transform:scale(.95);transition-duration:.08s}
+button,.pick{position:relative;transition:transform .3s,background .3s}
+#play:hover,.pick:hover{background:#ffffff26}
+#player.on #play{animation:pulse 1.8s infinite}
+.ripple{position:fixed;width:16px;height:16px;margin:-8px;border-radius:50%;border:2px solid #e8f4ff;pointer-events:none;z-index:9;animation:ripple .6s ease-out forwards}
+.spark{position:fixed;width:5px;height:5px;margin:-2px;border-radius:50%;background:#fff;box-shadow:0 0 8px #9fd4ff;pointer-events:none;z-index:9}
+#yt:empty{display:none}
+#yt{display:flex;justify-content:center}
+#yt iframe{border:0;border-radius:12px}
+.pick[hidden]{display:none}
+a.pick{color:inherit;text-decoration:none}
+dialog[open]{animation:rise .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;translate:0 18px}}
+@keyframes ripple{to{transform:scale(7);opacity:0}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #9fd4ff88}100%{box-shadow:0 0 0 14px #9fd4ff00}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.ripple,.spark{display:none}}
+
+/* ========== 3. CSS: เครื่องเล่นเพลง ========== */
+/* player */
+#player{width:min(340px,calc(100% - 24px));padding:14px;gap:10px;border-radius:24px;background:#10131cee;transition:border-radius .35s,width .35s}
+#player.mini{border-radius:99px;padding:7px 10px 7px 7px;width:min(330px,calc(100% - 24px))}
+#player.mini .full{display:none}
+#player[hidden]{display:none}
+#player:not(.mini) .head .eq{display:none}
+div.full{display:grid;gap:8px;animation:rise .35s}
+.head{display:flex;align-items:center;gap:10px}
+.meta{flex:1;min-width:0}
+#track{font-size:13px;font-weight:700}
+#state{font-size:10px;color:var(--mist)}
+#state::before{content:"● ";color:var(--live)}
+#disc{width:50px;height:50px;flex:none;border-radius:50%;background:radial-gradient(circle,#05070a 0 13%,#cfd8e3 14% 17%,transparent 18%),var(--thumb,repeating-radial-gradient(#222a36 0 2px,#0b0e14 3px 5px)) center/cover;border:1px solid var(--line);animation:spin 5s linear infinite paused}
+#player.mini #disc{width:44px;height:44px}
+.on #disc{animation-play-state:running}
+.ib{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:11px;border:1px solid var(--line);background:#ffffff0f;cursor:pointer;padding:0}
+.mini #size{border-radius:50%}
+.ib svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib[aria-pressed=true]{opacity:.45}
+#play{width:44px;height:44px;border-radius:50%;background:#fff;color:#0b0e14;border:0;font-size:13px}
+#play:hover{background:#fff;transform:scale(1.07)}
+.eq{display:flex;align-items:flex-end;gap:2px;height:18px}
+.eq b{width:4px;height:100%;background:linear-gradient(#bfe9ff,#3ba9f5);border-radius:2px;transform-origin:bottom;transform:scaleY(.3)}
+.on .eq b{animation:eq .9s ease-in-out infinite alternate}
+.eq b:nth-child(2){animation-delay:-.6s}.eq b:nth-child(3){animation-delay:-.3s}.eq b:nth-child(4){animation-delay:-.75s}
+.live{margin-left:auto;font-size:10px;letter-spacing:.18em;color:var(--mist)}
+.times{display:flex;justify-content:space-between;font-size:11px;color:var(--mist);font-variant-numeric:tabular-nums}
+#seek{appearance:none;height:4px;border-radius:4px;margin:8px 0 2px;cursor:pointer;background:linear-gradient(90deg,#3ba9f5,#dff4ff var(--p,0%),#ffffff26 var(--p,0%))}
+#seek::-webkit-slider-thumb{appearance:none;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 10px #6cc6ff}
+#seek:disabled{cursor:default;opacity:.5}
+#vol[hidden]{display:none}
+.ib[hidden]{display:none}
+#reopen{position:fixed;right:14px;bottom:14px;width:48px;height:48px;border-radius:50%;background:var(--glass);z-index:2}
+@keyframes spin{to{rotate:360deg}}
+@keyframes eq{to{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+#logo canvas{filter:drop-shadow(0 0 2px #000c) drop-shadow(0 12px 18px #0009)}
+body #enter{position:fixed;inset:0;z-index:8;border:0;background:#04070b66;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12vh;font-weight:700;letter-spacing:.2em;cursor:pointer}
+#enter[hidden]{display:none}
+#enter:active{transform:none}
+html{scroll-behavior:smooth}
+a.chip,a.btn{color:inherit;text-decoration:none}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0;padding:0;list-style:none}
+.btn{display:inline-block;padding:11px 24px;border-radius:99px;border:1px solid var(--line);background:var(--glass);font-weight:700;letter-spacing:.08em;cursor:pointer}
+.btn.solid{background:var(--ice);color:#07101a}
+.band{position:relative;width:min(1040px,calc(100% - 32px));margin:0 auto 24px;padding:32px 24px;background:#070b11e0;border:1px solid var(--line);border-radius:28px;backdrop-filter:blur(18px);text-align:center;scroll-margin-top:16px}
+.band h2{margin:0 0 20px;font-size:28px;letter-spacing:.12em}
+.band p{max-width:60ch;margin:0 auto 20px;color:var(--mist);line-height:1.7}
+.band li.chip{border-bottom:1px solid var(--line)}
+#contact{margin-bottom:110px}
+#filters .chip[aria-pressed=true]{background:var(--ice);color:#07101a}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:20px}
+.card.work{flex-direction:column;align-items:stretch;padding:10px}
+.card.work[hidden]{display:none}
+.work img,.work video,.ph{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px}
+.ph{display:grid;place-items:center;background:linear-gradient(135deg,#223447,#0a1017);color:var(--mist);font-size:12px}
+#view{width:min(760px,calc(100% - 32px))}
+#vbody{display:grid;gap:12px;justify-items:center}
+#vbody img,#vbody video,#vbody .ph{width:100%;max-height:60vh;object-fit:contain}
+main{padding-bottom:60px}
+/* ========== 4. CSS: เมนูบนและส่วนเนื้อหา ========== */
+/* v2 */
+main{justify-content:center;gap:22px;min-height:100svh;padding-top:88px}
+#logo{flex:none;width:min(380px,90%);height:clamp(210px,34vh,290px);min-height:0}
+header{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:5;width:min(1040px,calc(100% - 24px));align-items:center;padding:6px;border:1px solid var(--line);border-radius:99px;background:#0b1119c7;backdrop-filter:blur(20px) saturate(150%);box-shadow:0 14px 40px #0006}
+header .chip{border-color:transparent;background:transparent;box-shadow:none;backdrop-filter:none;transition:background .3s,color .3s,transform .3s}
+header .chip:hover{background:#ffffff17}
+header .chip[aria-current=true]{background:var(--ice);color:#07101a}
+header .links{gap:2px}
+.sub{font-size:12px}
+.btn{transition:transform .35s cubic-bezier(.3,1.6,.5,1),box-shadow .3s}
+.btn:hover{transform:translateY(-3px);box-shadow:0 10px 28px #0008,0 0 22px #bfe3ff55}
+.btn:active,header .chip:active{transform:scale(.93)}
+.band{border-radius:32px;padding:44px clamp(16px,4vw,40px);scroll-margin-top:84px;box-shadow:0 30px 80px #0007,inset 0 1px 0 #ffffff14}
+.band h2{font-size:26px}
+.band h2::after{content:"";display:block;width:44px;height:2px;margin:12px auto 0;background:linear-gradient(90deg,transparent,#bfe9ff,transparent)}
+.work img,.work video,.ph{transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.work:hover img,.work:hover video,.work:hover .ph{transform:scale(1.035)}
+@media (max-width:560px){header{justify-content:center;border-radius:24px}header>a{display:none}}
+
+/* ========== 5. CSS: สไตล์กระจก ========== */
+/* liquid glass */
+:root{--f:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","IBM Plex Sans Thai",system-ui,sans-serif;
+--lg:linear-gradient(160deg,#ffffff38,#ffffff0d 42%,#ffffff05 60%,#ffffff24),#1b23307a;
+--rim:inset 0 1px 1px #ffffffa6,inset 0 -1px 1px #ffffff45,inset 1px 0 1px #ffffff26,inset -1px 0 1px #ffffff26,0 10px 30px #00000047;
+--blur:blur(22px) saturate(190%) brightness(1.04)}
+h1,h2,h3,b,.chip,.btn,.pick{letter-spacing:-.005em}
+.sub{letter-spacing:.3em}
+header,#player,#player.mini,.band,dialog,.chip,.btn,.card,.card.work,.ib,.pick,body #enter span{background:var(--lg);border:1px solid #ffffff24;box-shadow:var(--rim);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);text-shadow:0 1px 3px #0008}
+.chip,.btn,.pick{border-radius:99px;font-size:14px;font-weight:600}
+.btn{padding:13px 28px}
+.pick{font-size:13px;padding:9px 12px}
+header{padding:7px}
+header .chip{background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:9px 16px}
+header .chip:hover{background:#ffffff26;box-shadow:inset 0 1px 1px #ffffff80}
+header .chip[aria-current=true],#filters .chip[aria-pressed=true],.btn.solid,#play,#play:hover{background:linear-gradient(180deg,#fff,#e4ecf6d9);color:#0b0f16;text-shadow:none;box-shadow:inset 0 1px 0 #fff,inset 0 -2px 6px #7f93ad55,0 8px 24px #0005}
+.btn:hover,#filters .chip:hover,.pick:hover,.ib:hover{filter:brightness(1.18)}
+.btn,.chip,.pick,.ib,#play{transition:transform .5s cubic-bezier(.25,1.8,.4,1),filter .25s,background .3s}
+.btn:active,.chip:active,.pick:active,.ib:active,#play:active{transform:scale(.9);filter:brightness(1.35);transition-duration:.1s}
+.band{border-radius:40px;background:linear-gradient(160deg,#ffffff21,#ffffff08 45%,#ffffff12),#0c121bbd}
+.card.work{border-radius:28px;padding:10px 10px 16px;gap:8px}
+.work b,.work small{padding-inline:8px}
+.work img,.work video,.ph{border-radius:19px}
+.card:active{transform:scale(.96)}
+.ib{border-radius:50%;width:36px;height:36px}
+#player{border-radius:32px}
+#player.mini{border-radius:99px}
+dialog{border-radius:34px;background:linear-gradient(160deg,#ffffff26,#ffffff0a),#111824d9}
+body #enter{background:#04070b4d}
+#enter span{padding:16px 34px;border-radius:99px}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){header,#player,.band,dialog{background:#141b26f2}}
+/* ========== 6. CSS: ลูกเล่นใหม่ ========== */
+/* fx */
+#tl{position:fixed;left:0;top:0;height:3px;width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,#3ba9f5,#dff4ff);box-shadow:0 0 12px #6cc6ff;z-index:7;pointer-events:none}
+#tc{position:fixed;left:14px;bottom:14px;z-index:2;font-size:12px;font-variant-numeric:tabular-nums;color:var(--mist);text-shadow:0 1px 3px #000;pointer-events:none}
+#tc::before{content:"TC " attr(data-t)}
+#trail{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+@media (max-width:760px){#tc{display:none}}
